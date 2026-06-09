@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Korean Night · Lucky Draw</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8f7f4; color: #1a1a2e; min-height: 100vh; }
+  .page { display: none; max-width: 480px; margin: 0 auto; padding: 2rem 1.5rem; min-height: 100vh; }
+  .page.active { display: block; }
+  .badge { display: inline-block; font-size: 11px; letter-spacing: 0.08em; color: #888; border: 1px solid #ddd; border-radius: 99px; padding: 3px 12px; margin-bottom: 14px; text-transform: uppercase; }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 { font-size: 24px; font-weight: 600; margin-bottom: 4px; }
+  .header p { font-size: 14px; color: #666; }
+  .status-bar { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+  .stat { flex: 1; background: #fff; border-radius: 12px; border: 1px solid #eee; padding: 0.75rem 1rem; text-align: center; }
+  .stat .val { font-size: 22px; font-weight: 600; }
+  .stat .lbl { font-size: 11px; color: #888; margin-top: 2px; }
+  .btn { display: block; width: 100%; padding: 14px; font-size: 16px; font-weight: 500; border: 1px solid #ddd; border-radius: 12px; background: #fff; color: #1a1a2e; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+  .btn:hover { background: #f0f0f0; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-dark { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+  .btn-dark:hover { background: #16213e; }
+  .btn-gold { background: #c8993a; color: #fff; border-color: #c8993a; }
+  .btn-gold:hover { background: #b5882f; }
+  .btn-sm { font-size: 13px; padding: 10px 14px; }
+  .divider { border: none; border-top: 1px solid #eee; margin: 1.5rem 0; }
+  .big-number { text-align: center; margin: 2rem 0; padding: 2rem; background: #fff; border-radius: 16px; border: 1px solid #eee; }
+  .big-number .num { font-size: 80px; font-weight: 700; color: #1a1a2e; line-height: 1; }
+  .big-number .label { font-size: 13px; color: #888; margin-top: 10px; }
+  .pin-wrap { display: flex; gap: 8px; margin-bottom: 10px; }
+  .pin-wrap input { flex: 1; padding: 12px 14px; font-size: 15px; border: 1px solid #ddd; border-radius: 10px; background: #fff; color: #1a1a2e; outline: none; }
+  .pin-wrap input:focus { border-color: #1a1a2e; }
+  .error { font-size: 13px; color: #c0392b; margin-bottom: 1rem; min-height: 18px; }
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 1.5rem; }
+  .tab { flex: 1; padding: 9px; font-size: 13px; border: 1px solid #ddd; border-radius: 10px; background: #fff; color: #888; cursor: pointer; text-align: center; transition: all 0.15s; }
+  .tab.active { border-color: #1a1a2e; color: #1a1a2e; font-weight: 600; background: #1a1a2e; color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .winner-box { text-align: center; padding: 2rem; background: #fff; border-radius: 16px; border: 2px solid #c8993a; margin-bottom: 1rem; }
+  .winner-box .w-num { font-size: 72px; font-weight: 700; color: #c8993a; line-height: 1; }
+  .winner-box .w-lbl { font-size: 14px; color: #888; margin-top: 8px; }
+  .num-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; margin: 1rem 0; max-height: 320px; overflow-y: auto; }
+  .chip { height: 38px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; border-radius: 8px; border: 1px solid #eee; background: #fff; color: #aaa; }
+  .chip.taken { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+  .chip.winner { background: #c8993a; color: #fff; border-color: #c8993a; }
+  .history-list { display: flex; flex-direction: column; gap: 6px; }
+  .h-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fff; border-radius: 10px; border: 1px solid #eee; font-size: 13px; }
+  .h-item .h-num { font-size: 22px; font-weight: 700; color: #c8993a; }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: #888; margin-bottom: 10px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .draw-prev { font-size: 12px; color: #aaa; text-align: center; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<!-- PARTICIPANT PAGE -->
+<div id="page-participant" class="page active">
+  <div class="header">
+    <div class="badge">Korean Night · Toronto 2026</div>
+    <h1>Lucky Draw 🎉</h1>
+    <p>Tap the button to receive your lucky number</p>
+  </div>
+  <div class="status-bar">
+    <div class="stat"><div class="val" id="p-issued">0</div><div class="lbl">issued</div></div>
+    <div class="stat"><div class="val" id="p-remain">130</div><div class="lbl">remaining</div></div>
+  </div>
+  <button class="btn btn-dark" id="btn-get" onclick="getNumber()">Get my number</button>
+  <div id="my-number-area" style="display:none; margin-top:1.5rem;">
+    <div class="big-number">
+      <div class="num" id="my-num">—</div>
+      <div class="label">Your lucky number · Screenshot to save!</div>
+    </div>
+  </div>
+  <hr class="divider">
+  <button class="btn btn-sm" onclick="goAdmin()">Admin access 🔒</button>
+</div>
+
+<!-- LOGIN PAGE -->
+<div id="page-login" class="page">
+  <div class="header">
+    <div class="badge">Admin</div>
+    <h1>Passcode</h1>
+    <p>Enter the admin passcode to continue</p>
+  </div>
+  <div class="pin-wrap">
+    <input type="password" id="pin-input" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')checkPin()" />
+    <button class="btn btn-dark" style="width:auto;padding:10px 20px;" onclick="checkPin()">Enter</button>
+  </div>
+  <div class="error" id="pin-error"></div>
+  <button class="btn btn-sm" onclick="showPage('page-participant')">← Back</button>
+</div>
+
+<!-- ADMIN PAGE -->
+<div id="page-admin" class="page">
+  <div class="header">
+    <div class="badge">Admin panel</div>
+    <h1>Korean Night</h1>
+  </div>
+  <div class="status-bar">
+    <div class="stat"><div class="val" id="a-issued">0</div><div class="lbl">issued</div></div>
+    <div class="stat"><div class="val" id="a-remain">130</div><div class="lbl">remaining</div></div>
+    <div class="stat"><div class="val" id="a-draws">0</div><div class="lbl">draws</div></div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active" id="tab-draw" onclick="switchTab('draw')">Draw</div>
+    <div class="tab" id="tab-numbers" onclick="switchTab('numbers')">Numbers</div>
+    <div class="tab" id="tab-history" onclick="switchTab('history')">History</div>
+  </div>
+  <div id="panel-draw" class="panel active">
+    <div id="winner-area" style="display:none; margin-bottom:1rem;">
+      <div class="winner-box">
+        <div class="w-num" id="winner-num">—</div>
+        <div class="w-lbl">Lucky winner! 🎊</div>
+      </div>
+    </div>
+    <button class="btn btn-gold" onclick="doDraw()" style="margin-bottom:10px;">Draw now 🎲</button>
+    <button class="btn btn-sm" onclick="resetAll()">Reset all data</button>
+    <div class="draw-prev" id="draw-prev"></div>
+  </div>
+  <div id="panel-numbers" class="panel">
+    <div class="legend">
+      <span><span class="dot" style="background:#eee;border:1px solid #ddd;"></span>Available</span>
+      <span><span class="dot" style="background:#1a1a2e;"></span>Issued</span>
+      <span><span class="dot" style="background:#c8993a;"></span>Winner</span>
+    </div>
+    <div class="num-grid" id="num-grid"></div>
+  </div>
+  <div id="panel-history" class="panel">
+    <div class="history-list" id="history-list"></div>
+  </div>
+  <hr class="divider">
+  <button class="btn btn-sm" onclick="showPage('page-participant')">← Back to participant view</button>
+</div>
+
+<script>
+const PASS = 'ISPRS 2030';
+const MAX = 130;
+let issued = [], winners = [], history = [], deviceDone = false;
+
+function save() {
+  localStorage.setItem('kn_issued', JSON.stringify(issued));
+  localStorage.setItem('kn_winners', JSON.stringify(winners));
+  localStorage.setItem('kn_history', JSON.stringify(history));
+}
+function load() {
+  try {
+    issued = JSON.parse(localStorage.getItem('kn_issued')) || [];
+    winners = JSON.parse(localStorage.getItem('kn_winners')) || [];
+    history = JSON.parse(localStorage.getItem('kn_history')) || [];
+  } catch(e) {}
+}
+load();
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function updateStats() {
+  document.getElementById('p-issued').textContent = issued.length;
+  document.getElementById('p-remain').textContent = MAX - issued.length;
+  document.getElementById('a-issued').textContent = issued.length;
+  document.getElementById('a-remain').textContent = MAX - issued.length;
+  document.getElementById('a-draws').textContent = winners.length;
+}
+
+function getNumber() {
+  if (deviceDone) { alert('You already received a number!'); return; }
+  if (issued.length >= MAX) { alert('All 130 numbers have been issued.'); return; }
+  const pool = [];
+  for (let i = 1; i <= MAX; i++) { if (!issued.includes(i)) pool.push(i); }
+  const n = pool[Math.floor(Math.random() * pool.length)];
+  issued.push(n);
+  save();
+  deviceDone = true;
+  document.getElementById('my-num').textContent = n;
+  document.getElementById('my-number-area').style.display = 'block';
+  document.getElementById('btn-get').disabled = true;
+  document.getElementById('btn-get').textContent = '✓ Number issued!';
+  updateStats();
+}
+
+function goAdmin() {
+  showPage('page-login');
+  document.getElementById('pin-error').textContent = '';
+  document.getElementById('pin-input').value = '';
+}
+
+function checkPin() {
+  const v = document.getElementById('pin-input').value;
+  if (v === PASS) {
+    document.getElementById('pin-input').value = '';
+    showPage('page-admin');
+    updateStats();
+    renderGrid();
+    renderHistory();
+  } else {
+    document.getElementById('pin-error').textContent = 'Incorrect passcode. Please try again.';
+  }
+}
+
+function doDraw() {
+  const pool = issued.filter(n => !winners.includes(n));
+  if (pool.length === 0) { alert('No issued numbers left to draw!'); return; }
+  const w = pool[Math.floor(Math.random() * pool.length)];
+  winners.push(w);
+  history.unshift({ num: w, time: new Date().toLocaleTimeString() });
+  save();
+  document.getElementById('winner-num').textContent = w;
+  document.getElementById('winner-area').style.display = 'block';
+  const prev = history.slice(1, 4).map(h => '#' + h.num).join('  ');
+  document.getElementById('draw-prev').textContent = prev ? 'Previous: ' + prev : '';
+  updateStats();
+  renderGrid();
+  renderHistory();
+}
+
+function renderGrid() {
+  const g = document.getElementById('num-grid');
+  if (!g) return;
+  let html = '';
+  for (let i = 1; i <= MAX; i++) {
+    let cls = 'chip';
+    if (winners.includes(i)) cls += ' winner';
+    else if (issued.includes(i)) cls += ' taken';
+    html += `<div class="${cls}">${i}</div>`;
+  }
+  g.innerHTML = html;
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!el) return;
+  if (history.length === 0) {
+    el.innerHTML = '<p style="text-align:center;color:#aaa;font-size:13px;padding:2rem;">No draws yet</p>';
+    return;
+  }
+  el.innerHTML = history.map((h, i) =>
+    `<div class="h-item">
+      <span style="font-weight:600;">Draw #${history.length - i}</span>
+      <span class="h-num">${h.num}</span>
+      <span style="color:#aaa;">${h.time}</span>
+    </div>`
+  ).join('');
+}
+
+function switchTab(t) {
+  ['draw', 'numbers', 'history'].forEach(x => {
+    document.getElementById('tab-' + x).classList.toggle('active', x === t);
+    document.getElementById('panel-' + x).classList.toggle('active', x === t);
+  });
+  if (t === 'numbers') renderGrid();
+  if (t === 'history') renderHistory();
+}
+
+function resetAll() {
+  if (!confirm('Reset ALL data? This cannot be undone.')) return;
+  issued = []; winners = []; history = [];
+  save();
+  deviceDone = false;
+  document.getElementById('btn-get').disabled = false;
+  document.getElementById('btn-get').textContent = 'Get my number';
+  document.getElementById('my-number-area').style.display = 'none';
+  document.getElementById('winner-area').style.display = 'none';
+  document.getElementById('draw-prev').textContent = '';
+  updateStats();
+  renderGrid();
+  renderHistory();
+}
+
+updateStats();
+</script>
+</body>
+</html>
